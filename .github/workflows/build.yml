@@ -1,0 +1,47 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Unsigned IPA
+        run: |
+          if ls *.xcworkspace 1> /dev/null 2>&1; then
+            TARGET_FLAG="-workspace $(ls *.xcworkspace | head -n 1)"
+          else
+            TARGET_FLAG="-project $(ls *.xcodeproj | head -n 1)"
+          fi
+          
+          SCHEME=$(xcodebuild -list $TARGET_FLAG | awk '/Schemes:/{getline; print $1; exit}')
+          
+          xcodebuild clean archive \
+            $TARGET_FLAG \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -archivePath build/ModSwitch.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p build/Payload
+          cp -r build/ModSwitch.xcarchive/Products/Applications/*.app build/Payload/
+          
+          echo "=== Kiem tra tai nguyen trong app ==="
+          ls -la build/Payload/*.app/Mods/ || true
+          ls -la build/Payload/*.app/Audio/ || true
+          
+          cd build
+          zip -r ModSwitch.ipa Payload
+
+      - name: Upload ModSwitch-ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModSwitch-ipa
+          path: build/ModSwitch.ipa
