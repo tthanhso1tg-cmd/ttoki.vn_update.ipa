@@ -11,20 +11,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build Unsigned IPA
+      - name: Giai nen ma nguon va Build IPA
         run: |
-          echo "=== Danh sach file trong repo ==="
-          find . -maxdepth 3 -not -path '*/.*'
+          mkdir -p src_extracted
+          unzip -q ttoki-modswitch-src.zip -d src_extracted
+          cd src_extracted
 
-          WS=$(find . -maxdepth 3 -name "*.xcworkspace" -not -path "*.xcodeproj/*" | head -n 1)
-          PROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
+          WS=$(find . -maxdepth 4 -name "*.xcworkspace" -not -path "*.xcodeproj/*" | head -n 1)
+          PROJ=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
 
           if [ -n "$WS" ]; then
             TARGET_FLAG="-workspace $WS"
           elif [ -n "$PROJ" ]; then
             TARGET_FLAG="-project $PROJ"
           else
-            echo "LOI: Khong tim thay file .xcodeproj hay .xcworkspace nao trong repo!"
+            echo "LOI: Khong tim thay file .xcodeproj hay .xcworkspace sau khi giai nen!"
+            find . -maxdepth 3
             exit 1
           fi
 
@@ -36,19 +38,19 @@ jobs:
             $TARGET_FLAG \
             -scheme "$SCHEME" \
             -configuration Release \
-            -archivePath build/ModSwitch.xcarchive \
+            -archivePath ../build/ModSwitch.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-          mkdir -p build/Payload
-          cp -r build/ModSwitch.xcarchive/Products/Applications/*.app build/Payload/
-          
+          mkdir -p ../build/Payload
+          cp -r ../build/ModSwitch.xcarchive/Products/Applications/*.app ../build/Payload/
+
           echo "=== Kiem tra tai nguyen trong app ==="
-          ls -la build/Payload/*.app/Mods/ || true
-          ls -la build/Payload/*.app/Audio/ || true
-          
-          cd build
+          ls -la ../build/Payload/*.app/Mods/ || true
+          ls -la ../build/Payload/*.app/Audio/ || true
+
+          cd ../build
           zip -r ModSwitch.ipa Payload
 
       - name: Upload ModSwitch-ipa
