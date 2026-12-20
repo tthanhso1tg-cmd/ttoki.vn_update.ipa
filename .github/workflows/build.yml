@@ -23,6 +23,11 @@ jobs:
             cp -f ../../bgm.m4a Resources/Audio/ 2>/dev/null || true
           fi
 
+          # Them UILaunchScreen vao Info.plist de fix loi phong to giao dien tren iPhone tai tho/Dynamic Island
+          if [ -f "Resources/Info.plist" ]; then
+            /usr/libexec/PlistBuddy -c "Add :UILaunchScreen dict" Resources/Info.plist 2>/dev/null || true
+          fi
+
           xcodegen generate
 
           PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" | head -n 1)
@@ -40,6 +45,12 @@ jobs:
 
           mkdir -p ../../build/Payload
           cp -r ../../build/ModSwitch.xcarchive/Products/Applications/*.app ../../build/Payload/
+
+          # Dam bao file Info.plist sau khi dong goi cung co UILaunchScreen
+          APP_PLIST=$(find ../../build/Payload -maxdepth 2 -name "Info.plist" | head -n 1)
+          if [ -n "$APP_PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Add :UILaunchScreen dict" "$APP_PLIST" 2>/dev/null || true
+          fi
 
           echo "=== Danh sach Mods/ va Audio/ trong app ==="
           ls -la ../../build/Payload/*.app/Mods/ || true
