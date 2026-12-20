@@ -13,14 +13,25 @@ jobs:
 
       - name: Build Unsigned IPA
         run: |
-          if ls *.xcworkspace 1> /dev/null 2>&1; then
-            TARGET_FLAG="-workspace $(ls *.xcworkspace | head -n 1)"
+          echo "=== Danh sach file trong repo ==="
+          find . -maxdepth 3 -not -path '*/.*'
+
+          WS=$(find . -maxdepth 3 -name "*.xcworkspace" -not -path "*.xcodeproj/*" | head -n 1)
+          PROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
+
+          if [ -n "$WS" ]; then
+            TARGET_FLAG="-workspace $WS"
+          elif [ -n "$PROJ" ]; then
+            TARGET_FLAG="-project $PROJ"
           else
-            TARGET_FLAG="-project $(ls *.xcodeproj | head -n 1)"
+            echo "LOI: Khong tim thay file .xcodeproj hay .xcworkspace nao trong repo!"
+            exit 1
           fi
-          
-          SCHEME=$(xcodebuild -list $TARGET_FLAG | awk '/Schemes:/{getline; print $1; exit}')
-          
+
+          echo "Dang su dung: $TARGET_FLAG"
+          SCHEME=$(xcodebuild -list $TARGET_FLAG | awk '/Schemes:/{getline; gsub(/^[ \t]+|[ \t]+$/, ""); print $0; exit}')
+          echo "Scheme tim thay: $SCHEME"
+
           xcodebuild clean archive \
             $TARGET_FLAG \
             -scheme "$SCHEME" \
